@@ -265,7 +265,7 @@ The *Software Factory engineering principles* report (18 December 2026) distills
 | # | Principle | v4 rules | MVP status | How the MVP factory meets it |
 | --- | --- | --- | --- | --- |
 | 1 | Testable requirements | SPEC-002 | kept | Every criterion has a method; business hypotheses are measurement criteria with pre-registered thresholds (VAL-001) |
-| 2 | End-to-end traceability | SPEC-001, SPEC-006 | kept | The Software Factory's traceability lint (FAC-001, D-9); each venture traces back to its opportunity handoff (INT-001) |
+| 2 | End-to-end traceability | SPEC-001, SPEC-006 | kept | The Software Factory's traceability lint (FAC-001, D-9); each venture traces back to its idea brief (INT-001) |
 | 3 | Separate what from when | v4 §3 | kept | Shape records keep the product model apart from release scope (SHP-001) |
 | 4 | Decide before you build | ARC-001 | kept | ADRs, including every free-tier shortfall (PAV-004) |
 | 5 | Never weaken what grades you | STG-002, AUT-014 | kept | Validation thresholds lock at decision card 1; any change needs the owner (VAL-002) |

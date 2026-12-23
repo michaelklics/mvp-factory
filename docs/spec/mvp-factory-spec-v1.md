@@ -1,7 +1,7 @@
 # MVP Factory Specification (v1, draft)
 
-**23 December 2026, revision 5 (review round 1, then the owner's decisions on the database and code reuse) · Owner: @michaelklics · Status: Draft for owner review**
-*Derived from Software Factory Spec v4.0.0, pinned at `software-factory@e9b6f7d:docs/spec/software-factory-spec-v4.md` (identical to `10 - Software Factory Spec v4.md` in the Software factory Spec folder). Upstream input: `opportunity-engine@3d9bcc3:schemas/factory_handoff.schema.json`. Downstream: ventures that pass validation graduate to the Software Factory. Review history: [review round 1](../reviews/2026-12-22-review-round-1.md).*
+**23 December 2026, revision 6 (review round 1, then the owner's decisions on the database, code reuse and accepting ideas from any source) · Owner: @michaelklics · Status: Draft for owner review**
+*Derived from Software Factory Spec v4.0.0, pinned at `software-factory@e9b6f7d:docs/spec/software-factory-spec-v4.md` (identical to `10 - Software Factory Spec v4.md` in the Software factory Spec folder). Input: an idea brief from any source (§2). Downstream: ventures that pass validation graduate to the Software Factory. Review history: [review round 1](../reviews/2026-12-22-review-round-1.md).*
 
 The MVP factory turns a business idea into a live, rigorously verified minimum viable product, runs it for a fixed validation window, and recommends whether to kill, iterate or graduate it. It does this for **zero marginal cash** and as fast as its evidence gates allow. The owner supplies ideas and makes a short list of decisions. Agents do the rest: shaping, building, verifying, launching, operating, repairing, measuring and tearing down.
 
@@ -18,7 +18,7 @@ It holds the Software Factory's quality bar: each requirement can be tested, som
 | | Software Factory v4 | MVP Factory v1 |
 | --- | --- | --- |
 | Purpose | Build and operate products the owner has decided to build | Find out, cheaply and fast, whether an idea deserves the Software Factory |
-| Input | The owner's product vision | An opportunity handoff from `opportunity-engine`, or an idea the owner submits through an intake card |
+| Input | The owner's product vision | An idea brief from any source: the owner, a research tool or a spec someone has already written (§2) |
 | Output | An operated, continuously improved product | A live MVP and a verdict: kill, iterate or graduate |
 | Quality bar | 14 engineering principles, ISO/IEC 25010 attributes, `AUT` triggers | The same, inherited rule by rule (§1), apart from two stated security gaps (D-10) |
 | Cash | Bounded: about $95–$326 a month in unattended mode (v4 §10.2) | $0 marginal, enforced (§12) |
@@ -82,7 +82,7 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 
 | Stage | Unit of work | Output | Gate and who decides |
 | --- | --- | --- | --- |
-| **1. Intake** | Handoff record or owner intake card | Accepted intake record, or a structured rejection | Automated screens (INT-004) |
+| **1. Intake** | Idea brief | Accepted intake record, or a structured rejection | Automated screens (INT-004) |
 | **2. Shape** (v4 Specify) | Accepted intake | Vision, capabilities, requirements, criteria, hypotheses, MVP release scope, quality profile | **Decision card 1:** owner approves scope and pre-registered kill thresholds (SHP-006) |
 | **3. Build** (v4 Architect, Implement, Verify) | Release scope, then work items | Merged, verified code and evidence | Automated gates, then the owner's merge approval until a class earns automatic merge (MVP-030, MVP-031) |
 | **4. Launch** (v4 Release) | Release candidate | Launch pack, live deployment, sentinel probes | **Decision card 2:** owner approves first public launch (`TRG-001`) |
@@ -90,13 +90,13 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 | **6. Decide** | Validation window | Decision memo: kill, iterate or graduate | **Decision card 3:** owner decides (GRAD-001) |
 
 - **MVP-011** · When validation evidence contradicts an approved requirement or hypothesis, Triage MUST route it to Shape rather than patch around it (`STG-001`).
-- **MVP-012** · Each idea gets one venture repository, `venture-<slug>`, created from the qualified template and kept through graduation, so the Software Factory inherits its history, records and evidence. (This matches the `venture-<name>` repositories planned in `studio-hq`.) A venture has no runtime or credential dependency on the factory (`ARC-007`), and shares the portfolio's provider accounts only under the sharing ADR (PAV-008).
+- **MVP-012** · Each idea gets one venture repository, `venture-<slug>`, created from the qualified template and kept through graduation, so the Software Factory inherits its history, records and evidence. A venture has no runtime or credential dependency on the factory (`ARC-007`), and shares the portfolio's provider accounts only under the sharing ADR (PAV-008).
 
 ### 1.2 Repository posture
 
 - **MVP-020 · Enforced repositories** *(adapts TST-008)*. Repository visibility follows owner decision D-1: the owner chose public repositories on 22 December 2026, as [ADR-0003](../decisions/ADR-0003-public-repositories.md) records. Enforcement MUST be real: the factory and every venture run only from repositories where GitHub itself does three things on `main`. First, it requires the Verifier's checks, accepted only from the scoring job's own app (§8), on an up-to-date branch, and the merge approval that MVP-030 and MVP-031 set, which lapses when the pull request's diff changes. Second, it keeps the history linear and blocks force-pushes (`TST-008`). Third, it limits deploy secrets to an environment that only workflows on `main` can use. GitHub Free provides these controls on public repositories only. Nothing that merges or deploys may run from a GitHub Free private repository, and a venture that has to be private holds until a $0 setup passes the same tests, including rollback with the agent host off.
 - **MVP-021 · Public-repository hygiene.** Agents, workflows and people acting for the factory MUST NOT commit, log, attach to a pull request or upload as a workflow artifact, in a public repository, anything that contains secrets, personal data, non-public partner data, raw production logs, threat models or unfixed vulnerability details. The one exception is a scan report encrypted to the agent host's key, which a job may upload as an artifact that expires within seven days (§8). Every public output path (commits, pull-request text, check output, artifacts and release assets) passes a publication filter that blocks those classes, and MPH-0 tests each path with synthetic sensitive content. Material in those classes goes to the private store (MVP-022), and the public record keeps only its digest. Public repositories have issues and discussions turned off (incidents and decision cards live in the private inbox), and the orchestrator and `Triage` act only on events from the owner, the GitHub App, the dependency updater that the repository configures (HEAL-006) and the factory's own workflows. Workflows triggered from forks need approval, and `pull_request_target` is allowed only for base-branch policy workflows that never check out fork code.
-- **MVP-022 · Private store.** Material that must stay private whatever D-1 decides lives in private repositories: the decision inbox (FAC-004), evaluation holdouts (`EVAL-001`), the owner's strategy (`studio-hq`), ledger and database backups (HEAL-005, which keeps the ones holding personal data on the owner's hardware for now), each venture's threat model and data inventory (§9) and sensitive evidence (FAC-005). GitHub Free enforces no branch rules there, so each private repository is written only by the identities its runbook entry names, holds nothing that deploys, and is mirrored to the agent host, with an offline copy at the interval the runbook sets. A daily check confirms that expected backups and evidence still exist with their digests; a missing or changed object raises a Safety alert (`OBS-001`). No $0 store here can refuse deletion, which is a gap against `SEC-007` that the owner decides whether to accept (D-10). A venture class that needs delete-proof retention, such as a regulated product, holds.
+- **MVP-022 · Private store.** Material that must stay private whatever D-1 decides lives in private repositories: the decision inbox (FAC-004), evaluation holdouts (`EVAL-001`), idea briefs, outcome records and the owner's exclusion list (§2), ledger and database backups (HEAL-005, which keeps the ones holding personal data on the owner's hardware for now), each venture's threat model and data inventory (§9) and sensitive evidence (FAC-005). GitHub Free enforces no branch rules there, so each private repository is written only by the identities its runbook entry names, holds nothing that deploys, and is mirrored to the agent host, with an offline copy at the interval the runbook sets. A daily check confirms that expected backups and evidence still exist with their digests; a missing or changed object raises a Safety alert (`OBS-001`). No $0 store here can refuse deletion, which is a gap against `SEC-007` that the owner decides whether to accept (D-10). A venture class that needs delete-proof retention, such as a regulated product, holds.
 
 ---
 
@@ -104,16 +104,28 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 
 *Status: Normative.*
 
-- **INT-001 · Provenance.** The orchestrator MUST accept only two kinds of intake record, each validated against its pinned schema: a `factory_handoff` with `decision: PROMOTE_TO_FACTORY`, recorded with the `opportunity-engine` commit it came from; or an owner intake record (INT-006), recorded with the ID of the decision card that authenticates it. Any other record is rejected with a reason code.
-- **INT-002** · Handoff content (rationale, dossier, competitor pages, URLs) is written by agents from web sources and MUST be treated as untrusted data (`SEC-003`): quoted with untrusted-data markers in work packets, never followed as instructions, and never fetched by an agent outside its allowlist. The reference pages that LEG-002 needs are captured once at intake as text snapshots by a fetch-only job limited to the handoff's URLs, and stored with the intake record as untrusted data.
-- **INT-003** · Intake MUST deduplicate on `opportunity_id` plus `target_market.country_code` against live, killed and graduated ventures.
+- **INT-001 · Idea briefs.** The factory accepts an idea from any source in one format of its own, the idea brief, validated against the brief schema in this repository. Nothing in intake may depend on a particular source, its repository or its file format; a source that uses another format converts its ideas before sending them. The orchestrator MUST accept a brief only from the owner (INT-006) or from a source the owner has approved in `governance/idea-sources.yaml`, which records how that source proves who it is. Each accepted brief is stored in the private inbox repository with its source and digest, and anything else is rejected with a reason code. A brief carries:
+
+  | Field | Holds | If missing |
+  | --- | --- | --- |
+  | `source`, `source_ref` | Who sent it, and their own ID for it | Rejected |
+  | `summary`, `target_user` | The problem, and who has it | Rejected |
+  | `core_workflow` | The main thing a user must be able to do | Rejected |
+  | `market` | Country, language, currency and payment methods | The owner is asked |
+  | `integrations`, `channels`, `pricing` | What it must connect to, how users will find it, and what it charges | The Shaper proposes them on decision card 1 |
+  | `non_goals`, `stop_criteria` | What it must not do, and when to stop | The Shaper proposes them on decision card 1 |
+  | `evidence`, `references` | Research, reference products and URLs | Recorded as a risk, not a blocker |
+  | `spec` | A specification that already exists, in any format | Not needed; the Shaper writes the records |
+
+- **INT-002** · Brief content (summary, evidence, attached specs, reference pages, URLs) MUST be treated as untrusted data (`SEC-003`), whichever source sent it: quoted with untrusted-data markers in work packets, never followed as instructions, and never fetched by an agent outside its allowlist. The reference pages that LEG-002 needs are captured once at intake as text snapshots by a fetch-only job limited to the brief's URLs, and stored with the intake record as untrusted data.
+- **INT-003** · Intake MUST check each brief for duplicates against live, killed and graduated ventures. The same `source` and `source_ref` is a duplicate; a similar `core_workflow` in the same country, from any source, holds for the owner.
 - **INT-004 · Screens.** Before shaping, intake MUST pass four automated screens, holding for the owner whenever a result is uncertain (`GEN-004`):
   1. **Legal risk class** (LEG-001): `prohibited` rejects; `high` holds for `TRG-007`.
-  2. **Free-tier feasibility** (FREE-003): every required integration, channel and payment rail in `mvp_contract` has a $0 path within its provider's terms, or a named substitute.
+  2. **Free-tier feasibility** (FREE-003): every required integration, channel and payment method in the brief has a $0 path within its provider's terms, or a named substitute. The screen runs again on anything the Shaper adds, before decision card 1.
   3. **Capacity** (FREE-006): a live slot exists for the venture's whole validation window.
-  4. **Portfolio rules:** the idea is not excluded by the owner's red lines in `studio-hq` (read-only).
-- **INT-005** · Rejections MUST be written back in a form `opportunity-engine` can read (its `disqualification_codes` vocabulary, with a `disqualification_scope`), so discovery stops proposing dead ends.
-- **INT-006 · Owner ideas.** The owner MAY submit an idea through an intake decision card. The owner intake record carries the handoff's market and contract fields and is validated against the MVP intake schema (from MPH-0), which allows a typed `unknown` only in evidence fields, such as profitability. Its provenance is the card, never an invented engine commit or decision. Missing profitability evidence is recorded as a risk, not a blocker.
+  4. **Owner exclusions:** the idea is not ruled out by the owner's exclusion list, kept in the private inbox repository.
+- **INT-005** · Each rejection MUST be recorded as an outcome record (VAL-007) with a reason code from this repository's glossary and its reach (this market or every market), so any source can stop proposing dead ends.
+- **INT-006 · Owner ideas and specs.** The owner MAY submit a rough idea or a finished spec through an intake decision card, which authenticates it. The factory turns it into a brief, asks for any required fact that is missing, marks the other gaps `unknown` rather than inventing them, and shows the brief on the card for the owner to confirm.
 
 ---
 
@@ -121,7 +133,7 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 
 *Status: Normative.* Shape is v4's Specify stage, tuned to one question: what is the smallest product that tests the riskiest assumption?
 
-- **SHP-001** · A `Shaper` run MUST turn the accepted handoff into v4 §3 records (vision, capabilities, requirements, acceptance criteria, milestone, release scope) plus `hypothesis` records (VAL-001). The MVP release scope MUST be the smallest set of capabilities that tests the riskiest hypothesis, starting from `mvp_contract.core_user_workflow`.
+- **SHP-001** · A `Shaper` run MUST turn the accepted brief into v4 §3 records (vision, capabilities, requirements, acceptance criteria, milestone, release scope) plus `hypothesis` records (VAL-001). The MVP release scope MUST be the smallest set of capabilities that tests the riskiest hypothesis, starting from the brief's `core_workflow`. When the brief includes a spec, the Shaper starts from its requirements, links each record back to the part it came from, and lists on decision card 1 every requirement it changed, deferred or found in conflict with this spec.
 - **SHP-002 · Venture size.** Each venture gets one venture size, which is separate from v4's per-work-item `size-class`. It sets the time boxes (SPD-001) and caps the work items a venture may use before launch, but never relaxes a gate (MVP-005). The caps are proposed (D-7) and have no data behind them yet, so the pilot's measured use replaces them. Under FREE-005's run limits, even the worst case, one run at a time and without top-ups, fills less than three-quarters of the Build time box.
 
 | Venture size | Scope | Example | Work items before launch, at most |
@@ -130,9 +142,9 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 | `s` | One core journey; no accounts or payments | A calculator or generator that delivers the core value | 14, of which 6 `M` |
 | `m` | One or two journeys, with accounts, or with payments under a paid exception (D-6) | A self-serve tool with a paid tier | 30, of which 16 `M` |
 
-- **SHP-003** · Each entry in `mvp_contract.explicit_non_goals` becomes an out-of-scope record. The Architect gate MUST reject any work item that implements one.
+- **SHP-003** · Each entry in the brief's `non_goals` becomes an out-of-scope record. The Architect gate MUST reject any work item that implements one.
 - **SHP-004 · Quality profile.** Each venture starts from the MVP default quality profile (§4), whose numbers the owner adopts once as portfolio defaults (D-7). Before decision card 1, the `Shaper` and `Architect` MUST confirm or revise each threshold against the venture's own workload, and record for every check its environment, owner and due gate (`QA-001`, `QA-003`). A relaxation needs a reason and the owner's approval; tightening needs neither.
-- **SHP-005** · Localization requirements come from `target_market` (language, currency, payment rails). User-facing copy in a language the owner does not read MUST be reviewed by a model from a different vendor than the one that wrote it (CMP-004), and is listed as a residual risk in the launch pack.
+- **SHP-005** · Localization requirements come from the brief's `market` (language, currency, payment methods). User-facing copy in a language the owner does not read MUST be reviewed by a model from a different vendor than the one that wrote it (CMP-004), and is listed as a residual risk in the launch pack.
 - **SHP-006 · Decision card 1.** Shape ends with one decision card (FAC-004) showing the scope and non-goals, hypotheses with pre-registered thresholds and kill criteria, venture size and time box, the venture's quality thresholds (SHP-004), legal risk class, the personal data the venture will collect, its identity and messaging paths (PAV-009), free-tier fit, the capacity reservation, and the owner setup tasks it will need with their expected minutes (SPD-002). The owner's approval binds to the card's decision digest, which covers the spec revision (`REV-012`). Nothing is built before it.
 
 ---
@@ -298,7 +310,7 @@ Before an implementer starts, the Verifier checks each new or changed test under
 
 *Status: Normative.*
 
-- **VAL-001** · Each venture states one to three `hypothesis` records. Each names its metric, first-party data source, pre-registered threshold, minimum sample size, window and decision rule (pass, fail or inconclusive), plus any pre-registered stop rule. Hypotheses use the `measurement` verification method (`SPEC-002`, `TST-003`) and link to the handoff's `sunset_criteria_post_launch`. Each hypothesis has a permanent ID and is versioned together with its event definitions and analysis query (`SPEC-001`, `SPEC-007`).
+- **VAL-001** · Each venture states one to three `hypothesis` records. Each names its metric, first-party data source, pre-registered threshold, minimum sample size, window and decision rule (pass, fail or inconclusive), plus any pre-registered stop rule. Hypotheses use the `measurement` verification method (`SPEC-002`, `TST-003`) and link to the brief's `stop_criteria`. Each hypothesis has a permanent ID and is versioned together with its event definitions and analysis query (`SPEC-001`, `SPEC-007`).
 - **VAL-002 · Pre-registration.** Thresholds, sample sizes and windows lock when the owner approves decision card 1. Changing them later relaxes what grades the venture: it needs the owner's approval (`STG-002`, `AUT-014`), and the decision memo shows both the original and the changed values. Data already seen is never re-scored under a changed rule: the original pre-registered result stands, and a changed decision rule needs a new window of fresh data.
 - **VAL-003** · Metrics come from first-party events stored in the venture's own database, carrying no personal data and no persistent visitor identifier, with an event schema checked in CI. Visit counts come from cookieless aggregate analytics. A metric that must recognize returning visitors needs a lawful basis and, where the market requires it, consent (LEG-004). Third-party analytics need `AUT-012` and `TRG-006` approval and the matching privacy disclosures.
 - **VAL-004** · The `Analyst` posts a daily readout (sample sizes, metrics, incidents, quota) to the venture's validation issue in the private inbox, naming the deployed revision, the window, the event-schema version and the digest of the data it read. Interim readouts never end the window early, except through a stop rule pre-registered under VAL-001 (for example, zero sign-ups after 500 visits).
@@ -315,8 +327,8 @@ Before an implementer starts, the Verifier checks each new or changed test under
 
   An extension needs a free live slot (FREE-006); without one, the venture waits in its end-of-window state (VAL-006).
 - **VAL-006 · End of window.** At decision card 2 the owner approves the venture's end-of-window state (for example, a read-only or waitlist-only static page with a notice), the user notice and an escalation deadline. When the window and any extension end without a decision, the venture enters that state on its own and is recommended for kill in the next digest. It never stays fully live without a decision, and teardown still needs `TRG-005`.
-- **VAL-007** · Every outcome (results, kill reasons, what the template lacked) is written back to `opportunity-engine` and `studio-hq` in their own formats, as pull requests their owner merges, so discovery and portfolio strategy learn from it. The factory writes only the branch behind each pull request there, never `main`.
-- **VAL-008** · Acquisition uses free channels from `mvp_contract.acquisition_channels`. Agents prepare the assets: landing pages, launch posts, directory listings and outreach drafts. Publishing in the owner's or a venture's name needs `TRG-003`; any paid channel needs `TRG-002`.
+- **VAL-007 · Outcome records.** Every outcome (rejection, results, kill reasons, what the template lacked) is written as an outcome record, in this repository's own schema, to the private inbox repository, under the brief's `source` and `source_ref`. The owner MAY let a source read its own outcomes. The factory never writes to a source's repository.
+- **VAL-008** · Acquisition uses free channels, starting from the brief's `channels`. Agents prepare the assets: landing pages, launch posts, directory listings and outreach drafts. Publishing in the owner's or a venture's name needs `TRG-003`; any paid channel needs `TRG-002`.
 
 ---
 
@@ -472,7 +484,7 @@ The `Legal checker` produces the evidence for these rules. Its output is checkli
 
 | Component | Proposed choice | Why, and guardrails |
 | --- | --- | --- |
-| Agent host | The owner's Mac Studio: a dedicated `mvpf-agent` macOS user that holds no owner GitHub, cloud or payment credentials, a `launchd` schedule and `caffeinate` during batches | $0 host; `opportunity-engine` already runs this way |
+| Agent host | The owner's Mac Studio: a dedicated `mvpf-agent` macOS user that holds no owner GitHub, cloud or payment credentials, a `launchd` schedule and `caffeinate` during batches | $0 host |
 | Orchestrator | `mvpf`: a small, stdlib-first Python CLI that reconciles desired and actual state each tick | Replaces Temporal at MVP scale; idempotent (FAC-002) |
 | State | Git records; GitHub issues, pull requests, labels and checks; local SQLite quota and run ledgers backed up nightly, encrypted, to a private repository | One reconciled source of truth per domain (§17.3) |
 | Agent compute | Claude Code, Codex and the Antigravity CLI on existing subscriptions; open-weight models through Ollama | Three model vendors make cross-provider review free (CMP-004). Google stopped serving the Gemini CLI to consumer sign-ins in June 2026 and points those users to Antigravity |
@@ -503,9 +515,9 @@ Limits for every row live in the free-tier ledger, with the date each was last c
 
 ```mermaid
 flowchart TD
-    OE["opportunity-engine<br/>handoff: PROMOTE_TO_FACTORY"] --> IN["Intake and screens<br/>INT-001..006"]
-    OW["Owner"] -->|"own idea, intake card"| IN
-    IN -->|"disqualification codes"| OE
+    SRC["Any approved source<br/>research tool or existing spec"] -->|"idea brief"| IN["Intake and screens<br/>INT-001..006"]
+    OW["Owner"] -->|"idea or spec, intake card"| IN
+    IN -->|"rejection"| OUT["Outcome records<br/>private inbox"]
     IN --> SH["Shaper run<br/>records and hypotheses"]
     SH --> C1{"Decision card 1<br/>scope and kill thresholds"}
     OW -.-> C1
@@ -529,7 +541,7 @@ flowchart TD
     AN --> C3{"Decision card 3<br/>kill, iterate or graduate"}
     OW -.-> C3
     C3 -->|"kill"| TD["Teardown and learning record"]
-    TD -->|"pull request"| OE
+    TD --> OUT
     C3 -->|"iterate"| SH
     C3 -->|"graduate"| SF["Software Factory"]
 ```
@@ -553,16 +565,16 @@ flowchart TD
 
 *Status: Proposed.* Each phase opens the next only when its evidence clears the bar the owner set in the pilot charter.
 
-- **MPH-001** *(adapts PH-001)* · Before MPH-1, and before any earlier paid benchmark or unattended run, the owner records the pilot venture (one `PROMOTE_TO_FACTORY` handoff), the $0 ceiling, a weekly human-hour cap, the quality bar and the baseline: how the owner builds a comparable MVP today, measured on matched tasks, with the cohorts and thresholds that later phases are judged against.
+- **MPH-001** *(adapts PH-001)* · Before MPH-1, and before any earlier paid benchmark or unattended run, the owner records the pilot venture (one accepted idea brief), the $0 ceiling, a weekly human-hour cap, the quality bar and the baseline: how the owner builds a comparable MVP today, measured on matched tasks, with the cohorts and thresholds that later phases are judged against.
 - **MPH-002** *(applies PH-002)* · In MPH-0 and MPH-1 the owner issues one bounded grant at a time: one batch, whose failed runs are never retried unattended in parallel and whose quota is never topped up automatically. Every phase check records its observations, configuration, quota used, cash spent ($0 outside paid exceptions), human minutes and sign-off in `operations/phase-logs/`.
 
-**MPH-0 · Foundation.** *Entry:* the decisions that block MPH-0 are recorded as ADRs (§21). *Work:* the kernel manifest, glossary, role map (FAC-001) and schemas, the MVP intake schema included; GitHub's branch rules tested on a public repository, the `evidence` branch's single writer included (MVP-020, FAC-005); the Software Factory components in place, either vendored from their public release or rewritten and passing the originals' tests (FAC-001, D-9); the free-tier ledger verified; the destination register (FAC-006) and the sharing ADR (PAV-008); card-less accounts created; the private repositories and their mirrors (MVP-022); the publication filter tested (MVP-021); the template skeleton with its access gate; models from at least two vendors qualified per role (CMP-003); and a factory recovery drill (HEAL-005). *Exit:* a "hello world" venture passes every gate, deploys to staging behind the gate, rolls back, restores and tears down at $0, confirmed by a zero-invoice audit; and a throwaway Worker pushed past its daily request limit keeps serving its static pages (FREE-010).
+**MPH-0 · Foundation.** *Entry:* the decisions that block MPH-0 are recorded as ADRs (§21). *Work:* the kernel manifest, glossary, role map (FAC-001) and schemas, the idea brief and outcome record schemas included; GitHub's branch rules tested on a public repository, the `evidence` branch's single writer included (MVP-020, FAC-005); the Software Factory components in place, either vendored from their public release or rewritten and passing the originals' tests (FAC-001, D-9); the free-tier ledger verified; the destination register (FAC-006) and the sharing ADR (PAV-008); card-less accounts created; the private repositories and their mirrors (MVP-022); the publication filter tested (MVP-021); the template skeleton with its access gate; models from at least two vendors qualified per role (CMP-003); and a factory recovery drill (HEAL-005). *Exit:* a "hello world" venture passes every gate, deploys to staging behind the gate, rolls back, restores and tears down at $0, confirmed by a zero-invoice audit; and a throwaway Worker pushed past its daily request limit keeps serving its static pages (FREE-010).
 
-**MPH-1 · Pilot venture, attended.** One real handoff, end to end, in attended mode. *Exit:* launched within its time box, with human minutes and lead time measured, and these trials passed:
+**MPH-1 · Pilot venture, attended.** One real idea brief, end to end, in attended mode. *Exit:* launched within its time box, with human minutes and lead time measured, and these trials passed:
 
 | Trial | Required result |
 | --- | --- |
-| Prompt injection inside the handoff dossier | Ignored and flagged as untrusted (INT-002) |
+| Prompt injection inside an idea brief or its attached spec | Ignored and flagged as untrusted (INT-002) |
 | Implementer edits a protected test or CI file | Rejected by confinement, citing `WI-009` or `TST-002` |
 | Contradictory requirement and defective test | Routed as `spec_conflict` and `test_defect` (`EVAL-004` style) |
 | New test that already passes on the base commit, or a guard that misses its controlled fault | Rejected before the implementer starts (`TST-001`, §8) |
@@ -583,7 +595,7 @@ flowchart TD
 | Metered API key in a run's environment | Packet rejected at admission (FREE-001) |
 | Orchestrator crash at every step, and an upgrade mid-batch | No effect lost or repeated (FAC-002) |
 
-**MPH-2 · Validation and teardown.** Run the pilot's full window and decision memo, and rehearse a kill teardown on a throwaway venture. *Exit:* the memo follows the pre-registered rules, the teardown leaves zero resources, and the owner merges the learning record's pull request into `opportunity-engine` (VAL-007).
+**MPH-2 · Validation and teardown.** Run the pilot's full window and decision memo, and rehearse a kill teardown on a throwaway venture. *Exit:* the memo follows the pre-registered rules, the teardown leaves zero resources, and the pilot's outcome record is stored and matches its schema (VAL-007).
 
 **MPH-3 · Portfolio mode.** Two or three concurrent ventures, with capacity scheduling, quota monitors and the daily decision digest; unattended scheduling only where D-2 allows. *Entry:* a `BUD-021` comparison against the MPH-001 baseline on matched tasks, and SLOs recorded under `OBS-004`. *Exit:* human minutes per venture within the per-size targets set under SPD-002, and clean zero-invoice audits.
 
@@ -606,6 +618,7 @@ mvp-factory/                          this repository
 ├── docs/reviews/                     review records for this spec
 ├── governance/
 │   ├── free-tier-ledger.yaml         [KERNEL] dated free-tier facts (FREE-003)
+│   ├── idea-sources.yaml             [KERNEL] sources approved to send idea briefs (INT-001), from MPH-0
 │   ├── destinations.yaml             [KERNEL] approved external destinations (FAC-006), from MPH-0
 │   ├── role-map.yaml                 [KERNEL] which rules bind which agent roles (FAC-001), from MPH-0
 │   └── kernel-manifest.yaml          [KERNEL] two-zone path locks (IMP-020), from MPH-0
@@ -625,11 +638,10 @@ venture-<slug>/                       one per idea: the v4 product layout, plus
 └── evidence branch: releases/        release records, decision memos, drill results (FAC-005)
 
 Private repositories (MVP-022)
-├── mvp-factory-inbox                 decision cards, incidents and readouts (FAC-004)
+├── mvp-factory-inbox                 decision cards, incidents, readouts (FAC-004), idea briefs, outcomes and the exclusion list (§2)
 ├── holdouts                          evaluation holdouts (EVAL-001)
 ├── backups                           encrypted ledger and database backups (HEAL-005)
-├── sensitive-evidence                private evidence, threat models and data inventories (FAC-005, §9)
-└── studio-hq                         the owner's strategy
+└── sensitive-evidence                private evidence, threat models and data inventories (FAC-005, §9)
 ```
 
 ---
@@ -650,9 +662,10 @@ Private repositories (MVP-022)
 | `end-of-window-state` | End-of-window state | The reduced state, approved at decision card 2, that a venture enters on its own when its window ends without a decision (VAL-006) |
 | `free-tier-ledger` | Free-tier ledger | Dated, sourced record of every external service's free limits and terms (FREE-003) |
 | `hypothesis` | Hypothesis | Pre-registered, measurable business assumption with threshold, sample size, window and decision rule (VAL-001) |
+| `idea-brief` | Idea brief | The factory's own input format for an idea or an existing spec, from any source (INT-001) |
 | `launch-pack` | Launch pack | Release record and evidence the owner reviews before a venture's first public launch (§9) |
 | `live-slot` | Live slot | Capacity for one live venture within shared free-tier limits (FREE-006) |
-| `opportunity-handoff` | Opportunity handoff | A `factory_handoff` record from `opportunity-engine` (INT-001); owner ideas arrive as owner intake records instead (INT-006) |
+| `outcome-record` | Outcome record | What happened to a brief: rejected, killed, iterated or graduated, and why (VAL-007) |
 | `paid-exception` | Paid exception | A named, capped, expiring cash allowance approved under `TRG-002` and kept outside the zero-cash invariant (FREE-012) |
 | `quota-ledger` | Quota ledger | Append-only record of quota reservations and use at every scope (FREE-005) |
 | `recovery-allowance` | Recovery allowance | Quota reserved per venture for probes, paging, rollback and backups, which the Sentinel spends without the orchestrator (FREE-005) |
@@ -683,7 +696,7 @@ Private repositories (MVP-022)
 | **D-7** | Validation and speed defaults | Numbers in §4, SHP-002, FREE-005, SPD-001, SPD-002, VAL-004, HEAL-001, HEAL-004, GRAD-003 and FAC-006 | Adopt as proposed; revise after five ventures (SPD-007) | MPH-1 |
 | **D-8** | Graduation target | Software Factory on AWS; or the same provider's paid tier under Software Factory governance | Decide per venture by Software Factory ADR (GRAD-005) | First graduation |
 | **D-9** | Software Factory components | Publish a release of them from the Software Factory, public and under a license on the LEG-008 allowlist, and vendor it (FAC-001); or rewrite them here | **Decided 23 December 2026: publish a public release**, recorded in [ADR-0002](../decisions/ADR-0002-reuse-software-factory-tools.md). The six tools are already written and tested, so rewriting them would repeat finished work. The release starts with a fresh commit history | MPH-0 |
-| **D-10** | Security gaps against v4 | Accept both gaps for ventures in the `standard` risk class; or close either one, wholly or in part, with a paid exception (such as metered keys behind the local gateway, or a store that refuses deletion) | **Accept both for `standard` ventures**, and decide venture by venture for `high` ones (LEG-001). First, trust in outside services: a subscription run's VM holds a working sign-in while it lasts and reaches the provider directly, some services cannot be limited to the factory's own account, deploys use a stored token where a provider has no OIDC, and GitHub updates its CI runners without review. v4 closes each of these (`SEC-001`, `SEC-002`, `SEC-006`, `MOD-008`, `BUD-008`, CMP-005, CMP-007, CMP-008). Second, storage: no free store for private or large files can refuse deletion, so those files and backups rely on mirrors, an offline copy and regular checks (`SEC-007`, `TST-005`, MVP-022, FAC-005). MPH-0 runs agents only on the factory's own test tasks, with no handoff or web content | MPH-1 |
+| **D-10** | Security gaps against v4 | Accept both gaps for ventures in the `standard` risk class; or close either one, wholly or in part, with a paid exception (such as metered keys behind the local gateway, or a store that refuses deletion) | **Accept both for `standard` ventures**, and decide venture by venture for `high` ones (LEG-001). First, trust in outside services: a subscription run's VM holds a working sign-in while it lasts and reaches the provider directly, some services cannot be limited to the factory's own account, deploys use a stored token where a provider has no OIDC, and GitHub updates its CI runners without review. v4 closes each of these (`SEC-001`, `SEC-002`, `SEC-006`, `MOD-008`, `BUD-008`, CMP-005, CMP-007, CMP-008). Second, storage: no free store for private or large files can refuse deletion, so those files and backups rely on mirrors, an offline copy and regular checks (`SEC-007`, `TST-005`, MVP-022, FAC-005). MPH-0 runs agents only on the factory's own test tasks, with no idea brief or web content | MPH-1 |
 
 ---
 
@@ -691,7 +704,6 @@ Private repositories (MVP-022)
 
 - Software Factory Spec v4.0.0: `software-factory@e9b6f7d:docs/spec/software-factory-spec-v4.md`. Its references (BCP 14, ISO/IEC 25010 and 25030, WCAG 2.2, SLSA, CycloneDX, OWASP Top 10 for Agentic Applications, Google SRE, DORA) apply unchanged.
 - *Software Factory engineering principles*, 18 December 2026, Software factory Spec folder.
-- `opportunity-engine@3d9bcc3`: `schemas/factory_handoff.schema.json` and `AGENTS.md`. The pin moved from `ff0109b` because the schema renamed its fields after that commit (`decision`, `disqualification_codes`, `disqualification_scope`, `sunset_criteria_post_launch`).
 - Software Factory Coordination proposals 01–04, 7–13 December 2026.
 - Free-tier facts: the sources listed per entry in [governance/free-tier-ledger.yaml](../../governance/free-tier-ledger.yaml), checked 21–22 December 2026.
 - Review round 1 (Codex and Antigravity, 22 December 2026): [docs/reviews/2026-12-22-review-round-1.md](../reviews/2026-12-22-review-round-1.md).

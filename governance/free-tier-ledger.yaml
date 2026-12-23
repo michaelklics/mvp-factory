@@ -320,7 +320,7 @@ entries:
     status: partial
     verified_on: "2026-12-22"
     data_use: "Free-tier prompts and responses may be used to improve Google products, including human review, for users outside the EEA, Switzerland and the UK"
-    restriction: "Never send non-public code, venture user data, secrets or handoff dossiers; public inputs only, and only after owner approval under AUT-012. Never serve a venture's users with it: the terms (effective 2026-03-23) reserve users in the EEA, Switzerland and the UK for paid services"
+    restriction: "Never send non-public code, venture user data, secrets or idea briefs; public inputs only, and only after owner approval under AUT-012. Never serve a venture's users with it: the terms (effective 2026-03-23) reserve users in the EEA, Switzerland and the UK for paid services"
     unverified_fields:
       - "limits, reset windows and behavior at each limit"
       - "no payment method required"
