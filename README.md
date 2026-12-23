@@ -4,7 +4,7 @@ Give it a business idea. It shapes the idea into the smallest product that tests
 
 The quality bar comes from the Software Factory: each requirement can be tested, someone other than the author checks each change, and each release can be rolled back. The MVP factory keeps that bar and rebuilds the machinery underneath it for cost and speed. In one line: **same rigor bar, different machinery**, apart from two security gaps that the spec states openly and asks the owner to accept or close (D-10).
 
-**Status:** draft specification, revision 3, 22 December 2026, revised after an adversarial review by Codex and Antigravity and their later checks ([review round 1](docs/reviews/2026-12-22-review-round-1.md)). There is no code yet. Implementation starts in phase MPH-0, once the owner records the decisions that block it as ADRs: D-1 (decided: public), D-5 and D-9 ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
+**Status:** draft specification, revision 4, 23 December 2026. Revision 3 followed an adversarial review by Codex and Antigravity and their later checks ([review round 1](docs/reviews/2026-12-22-review-round-1.md)); revision 4 adds the owner's choice of database and a warning before a free limit shuts it down. There is no code yet. Implementation starts in phase MPH-0, once the owner records the decisions that block it as ADRs: D-1 (decided: public, ADR still to write), D-5 (decided: Neon, [ADR-0001](docs/decisions/ADR-0001-default-database.md)) and D-9 (still open) ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
 
 ## How it fits with the other repositories
 
@@ -43,6 +43,8 @@ mvp-factory/
 ├── docs/spec/
 │   ├── mvp-factory-spec-v1.md        the specification (draft)
 │   └── software-factory-v4-index.md  v4 rule-by-rule disposition
+├── docs/decisions/
+│   └── ADR-0001-default-database.md  why Neon is the default database
 ├── docs/reviews/
 │   └── 2026-12-22-review-round-1.md  review findings and how each was handled
 └── governance/
