@@ -1,0 +1,391 @@
+# MVP Factory free-tier ledger (FREE-003)
+#
+# Facts about every external service the factory and its ventures may use.
+# Rules never hard-code these numbers; they read them from here.
+# An entry past its verification interval holds new launches that depend on it (FREE-004).
+# A fact under unverified_fields is believed true or simply unknown. It MUST be
+# checked against the provider's own pages, and the entry re-dated, before first
+# use. A venture cannot launch on an unverified launch-critical field (FREE-003).
+# Open-source tools that run locally or in CI need no entry here; their licenses
+# go through the license allowlist (LEG-008).
+
+schema_version: "mvp-free-tier-ledger-1.1"
+verification_interval_days: 30
+last_reviewed: "2026-12-22"
+
+status_values:
+  verified: "Checked against the provider's own pages on verified_on, with no unverified_fields left"
+  partial: "Checked against the provider's own pages on verified_on, except the listed unverified_fields"
+  unverified: "Not yet checked. Every FREE-003 field the entry does not state is open, and all of them MUST be verified before first use (FREE-004)"
+  restricted: "Checked, with no unverified_fields left, and usable only under the stated restriction. A partial entry may carry a restriction too"
+  excluded: "Not to be used, for the reason the entry gives: it fails PAV-005 or LEG-009, breaks the zero-cash invariant or cannot meet the design. Where cost is the only reason, the owner may still approve a paid exception (FREE-012)"
+
+entries:
+
+  # ---------------------------------------------------------------- hosting
+
+  - id: cloudflare-workers-free
+    provider: "Cloudflare"
+    plan: "Workers Free"
+    used_for: "Venture runtime, static assets and the pre-launch access gate (PAV-006)"
+    status: partial
+    verified_on: "2026-12-22"
+    limits:
+      requests: "100,000 per day, reset at 00:00 UTC"
+      cpu_time: "10 ms per HTTP request; time spent waiting on network calls does not count"
+      workers: "100 per account (each venture uses at least two: production and staging)"
+      subrequests: "50 per request, redirects included"
+      memory: "128 MB per isolate"
+      worker_size: "64 MiB uncompressed"
+      cron_triggers: "5 per account"
+      static_assets: "By default a request that matches a static file is free, unlimited and served without running the Worker. The run_worker_first setting runs the Worker first, for every request or for up to 100 path patterns"
+      workers_logs: "0.5 GB per day per account, kept 7 days; ingestion stops at the daily limit until 00:00 UTC (since 2026-12-01)"
+      versions: "Rollback only to the last 100 versions; versions older than 30 days may be deleted; not possible once a bound R2, KV or queue resource is gone or a Durable Object lifecycle change happened; a rollback never changes connected resources"
+    at_limit: "Requests over the daily limit get Cloudflare error 1027 until the reset; routes on a zone can be set to fail open or closed. Paths set to run the Worker first get HTTP 429 instead of the static file, so an access gate fails closed (PAV-006); paths excluded from that setting keep serving files (FREE-010)"
+    public_urls: "Previews are public by default; version URLs are public when workers.dev is on, and run against production resources. Turn both off (PAV-006); preview_urls = false disables version URLs"
+    telemetry_export: "Tail Workers and Workers Trace Events Logpush need a paid plan. OpenTelemetry export of logs and traces names no plan requirement; it sends JSON only, not infrastructure or custom metrics, and data counts toward observability usage unless persist is false"
+    invocation_metrics: "Cloudflare counts runs that exceeded CPU or other runtime limits as their own status (HEAL-004)"
+    data_use: "Processes venture traffic as the hosting provider; list it in each venture's data inventory (LEG-004)"
+    unverified_fields:
+      - "commercial use allowed on the Free plan"
+      - "no payment method required"
+      - "OpenTelemetry export available on the Free plan (three Cloudflare pages checked; none states a plan)"
+      - "invocation metrics and the GraphQL Analytics API available on the Free plan"
+      - "static assets keep serving after the Worker's daily limit (MPH-0 trial, FREE-010)"
+      - "data region options and data processing agreement"
+    exit_path: "Web-standard request handlers also run on Node, Deno or Bun (PAV-003)"
+    sources:
+      - "https://developers.cloudflare.com/workers/platform/pricing/"
+      - "https://developers.cloudflare.com/workers/platform/limits/"
+      - "https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/"
+      - "https://developers.cloudflare.com/workers/static-assets/binding/"
+      - "https://developers.cloudflare.com/workers/observability/metrics-and-analytics/"
+      - "https://developers.cloudflare.com/workers/observability/logs/workers-logs/"
+      - "https://developers.cloudflare.com/observability/pricing/"
+      - "https://developers.cloudflare.com/workers/observability/logs/tail-workers/"
+      - "https://developers.cloudflare.com/workers/observability/exporting-opentelemetry-data/"
+      - "https://developers.cloudflare.com/workers/observability/opentelemetry-export/"
+      - "https://developers.cloudflare.com/observability/export/opentelemetry/"
+      - "https://developers.cloudflare.com/workers/previews/"
+      - "https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/"
+      - "https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/"
+
+  - id: neon-free
+    provider: "Neon"
+    plan: "Free"
+    used_for: "Default venture database (D-5): one project per venture, with production, staging and restore-drill branches"
+    status: partial
+    verified_on: "2026-12-23"
+    limits:
+      projects: "100"
+      branches: "10 per project, the root branch included; at most 3 root branches"
+      storage: "1 GB per project, 20 GB per account"
+      compute: "100 CU-hours per project per month, about 400 active hours at 0.25 CU"
+      restore_history: "6 hours, capped at 1 GB of changes"
+      transfer: "5 GB of egress per project per month, reset each billing period"
+      idle: "Scales to zero after 5 minutes idle and resumes in a few hundred milliseconds; projects are not paused for inactivity"
+      usage_readings: "Project totals for compute time and transfer come from the project API, refreshed about every 15 minutes and up to an hour late; Neon says they are not meant for billing"
+      warnings: "No compute or transfer warning is documented for the Free plan, so HEAL-004 supplies one"
+    at_limit: "When a project's monthly compute runs out, the project is suspended until the next billing period. When its transfer runs out, compute is suspended and requests get HTTP 402"
+    payment_method: "No credit card required"
+    data_use: "Stores venture data as the database provider; list it in each venture's data inventory (LEG-004)"
+    notes: "Backups and restore drills count toward the transfer limit (HEAL-005). A Neon FAQ page still gives about 0.5 GB of storage per project; the plans page is taken as current"
+    unverified_fields:
+      - "commercial use allowed on the Free plan (the pages checked 2026-12-23 do not say)"
+      - "data processing agreement for Free accounts (the pages checked 2026-12-23 do not say)"
+      - "whether the project API returns usage totals to Free accounts (no restriction is stated)"
+    data_region: "Chosen when the project is created and fixed after that; US and EU regions are listed, with no Free-plan restriction stated"
+    upgrade: "Launch plan: $0.106 per CU-hour and $0.35 per GB-month, no monthly minimum, optional spending limit. Plans apply to the whole organization, so every project in it moves to paid rates (TRG-002)"
+    exit_path: "Standard PostgreSQL: pg_dump and restore anywhere (ARC-006, PAV-003)"
+    sources:
+      - "https://neon.com/docs/introduction/plans"
+      - "https://neon.com/pricing"
+      - "https://neon.com/docs/introduction/regions"
+      - "https://neon.com/docs/introduction/spending-limits"
+      - "https://neon.com/docs/introduction/monitor-usage"
+      - "https://neon.com/docs/guides/consumption-limits"
+      - "https://neon.com/docs/reference/api/projects/get-project"
+      - "https://neon.com/faqs/does-neon-pause-inactive-projects"
+      - "https://neon.com/faqs/difference-between-pausing-and-scale-to-zero"
+      - "https://neon.com/faqs/managed-postgres-databases-free-tier"
+
+  - id: cloudflare-d1-free
+    provider: "Cloudflare"
+    plan: "D1 on Workers Free"
+    status: excluded
+    verified_on: "2026-12-22"
+    limits:
+      databases: "10 per account"
+      storage: "500 MB per database, 5 GB per account"
+      rows_read: "5,000,000 per day"
+      rows_written: "100,000 per day"
+      queries_per_invocation: "50"
+    at_limit: "Queries fail once a daily limit is reached, until 00:00 UTC (enforced since 2026-09-01)"
+    reason: "Not PostgreSQL, so graduation would need a migration (ARC-006); ten databases per account would cap live slots; daily row limits fail hard (D-5)"
+    sources:
+      - "https://developers.cloudflare.com/d1/platform/limits/"
+      - "https://developers.cloudflare.com/d1/platform/pricing/"
+      - "https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/"
+
+  - id: supabase-free
+    provider: "Supabase"
+    plan: "Free"
+    status: excluded
+    verified_on: "2026-12-21"
+    reason: "Two active projects at most, projects pause after a week of inactivity, and no backups; validation windows and live-slot capacity (FREE-006) need more"
+    sources:
+      - "https://supabase.com/docs/guides/platform/free-project-pausing"
+
+  - id: vercel-hobby
+    provider: "Vercel"
+    plan: "Hobby"
+    status: excluded
+    verified_on: "2026-12-21"
+    reason: "Limited to non-commercial personal use, so ventures may not use it (LEG-009)"
+    sources:
+      - "https://vercel.com/docs/limits/fair-use-guidelines"
+
+  - id: cloudflare-zero-trust-free
+    provider: "Cloudflare"
+    plan: "Zero Trust Free"
+    status: excluded
+    verified_on: "2026-12-22"
+    limits:
+      users: "50"
+    reason: "Setup asks for payment details even on the Free plan, although nothing is charged (FREE-002). The template's access gate does the job without it (PAV-006)"
+    sources:
+      - "https://www.cloudflare.com/plans/zero-trust-services/"
+      - "https://developers.cloudflare.com/cloudflare-one/setup/"
+
+  # ---------------------------------------------------------- observability
+
+  - id: grafana-cloud-free
+    provider: "Grafana Labs"
+    plan: "Grafana Cloud Free"
+    used_for: "Logs, metrics, traces, synthetic probes and alerting for the factory and every venture (HEAL-001, HEAL-007)"
+    status: partial
+    verified_on: "2026-12-22"
+    limits:
+      metrics: "10,000 active series per month"
+      logs: "50 GB per month"
+      traces: "50 GB per month"
+      retention: "14 days"
+      synthetic_monitoring: "100,000 API and 10,000 browser test executions per month"
+      users: "3 active users, and 3 active IRM users per month"
+      dashboards: "Free stacks cannot raise the default caps on dashboards and folders, and new ones are refused at the cap"
+    paging: "The Grafana phone app, with push notifications, is open to any Grafana Cloud account. The design pages through it, not through SMS or phone calls (HEAL-007)"
+    payment_method: "No credit card required"
+    unverified_fields:
+      - "behavior at each telemetry and synthetic-check limit"
+      - "alert rule limits (not stated on the pricing, alerting or usage-limits pages)"
+      - "SMS and phone-call notifications on the Free plan, and the countries they reach"
+      - "how submitted data may be used"
+      - "commercial use allowed on the Free plan"
+      - "data region options and data processing agreement"
+    exit_path: "OpenTelemetry everywhere; point the collector at another backend"
+    notes: "One account is shared by every live venture, so each venture gets a telemetry budget in the capacity table (FREE-006), and the short retention means needed records are exported (spec §16)"
+    sources:
+      - "https://grafana.com/pricing/"
+      - "https://grafana.com/products/cloud/free-tier/"
+      - "https://grafana.com/docs/grafana-cloud/cost-management-and-billing/manage-invoices/understand-your-invoice/usage-limits/"
+      - "https://grafana.com/docs/grafana-cloud/alerting-and-irm/irm/irm-mobile-app/"
+      - "https://grafana.com/docs/grafana-cloud/platform/mobile-app/push-notifications/"
+
+  - id: cloudflare-web-analytics
+    provider: "Cloudflare"
+    plan: "Web Analytics (free)"
+    used_for: "Cookieless visit counts (VAL-003, LEG-004); hypothesis metrics come from first-party events"
+    status: unverified
+    check: "Cookieless operation, limits, retention, commercial use, payment method, data use, data region and data processing agreement"
+
+  # ------------------------------------------------- source control and CI
+
+  - id: github-free
+    provider: "GitHub"
+    plan: "Free (personal account)"
+    used_for: "Repositories, the private decision inbox, pull requests, Actions (Verifier, deploy, rollback, backup checks), attestations, Dependabot, private backup and evidence stores"
+    status: partial
+    verified_on: "2026-12-22"
+    observed_on: "2026-12-13"
+    facts:
+      private_repo_enforcement: "GitHub refused rulesets and environment reviewers on the owner's private software-factory repository (MVP-020, D-1)"
+      environments: "On Free, environments, environment secrets, required reviewers and other protection rules exist only for public repositories"
+      branch_rules: "On Free, rulesets, protected branches and code owners exist only for public repositories. Rules can require approving reviews, a code owner's review, status checks accepted from one named app on an up-to-date branch, and a linear history (MVP-020)"
+      stale_approvals: "A rule can dismiss an approval when the pull request's diff changes; an approval holds while the diff stays the same (MVP-020)"
+      restricted_updates: "A ruleset can limit pushes to a branch to the actors on its bypass list, which can include GitHub Apps. A bypass covers the whole ruleset, so rules without exceptions need a ruleset of their own (FAC-005)"
+      attestations: "On Free, artifact attestations are available for public repositories only (REL-002)"
+      merge_queue: "On Free, only for public repositories that an organization owns, so a personal account cannot use it (TST-008)"
+      immutable_releases: "Once an immutable release is published, its files and tag cannot be changed and no file can be removed; the whole release can still be deleted (FAC-005, HEAL-005)"
+      account_limit: "One free account per person or legal entity (FREE-007)"
+      public_repo_minutes: "Standard GitHub-hosted runners are free for public repositories"
+      private_repo_minutes: "$12 of included compute per month; with no payment method, usage stops once it is used up"
+      artifact_storage: "500 MB, shared by Actions artifacts and Packages"
+      artifacts: "Deleting a workflow run deletes its artifacts, so lasting evidence goes to the evidence branch (FAC-005)"
+      scheduled_workflows: "At most every 5 minutes; can be delayed or dropped under load; disabled after 60 days without activity in public repositories. Backup use only (HEAL-001, HEAL-007)"
+      release_assets: "Each file under 2 GiB, up to 1,000 per release, no limit on total size (private backup store, HEAL-005)"
+    unverified_fields:
+      - "a ruleset on a personal account can limit pushes on one branch to a single GitHub App (FAC-005; tested in MPH-0)"
+      - "default artifact retention, and behavior when the shared artifact storage is full"
+      - "immutable releases on the Free plan, private repositories included (GitHub's page names no plan)"
+      - "commercial use allowed on a Free personal account"
+      - "how submitted data may be used, and data region options"
+      - "a data processing agreement that covers a Free personal account. GitHub's agreement covers services provided under a signed customer agreement, so personal data stays out of GitHub backups until this is confirmed (HEAL-005)"
+    payment_method: "None is added (FREE-002). Without one, private-repository usage stops at the included allowance"
+    exit_path: "Git is portable; issues and pull requests export through the API"
+    sources:
+      - "software-factory repository README, GitHub plan caveats (private repository)"
+      - "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
+      - "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments"
+      - "https://docs.github.com/en/billing/concepts/product-billing/github-actions"
+      - "https://docs.github.com/en/billing/reference/product-usage-included"
+      - "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule"
+      - "https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts"
+      - "https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases"
+      - "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+      - "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository"
+      - "https://github.com/github/docs/tree/main/data/reusables/gated-features (plan availability of rulesets, code owners, attestations and the merge queue)"
+      - "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases"
+      - "https://github.com/customer-terms/github-data-protection-agreement"
+      - "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service"
+
+  - id: github-actions-self-hosted-runners
+    provider: "GitHub"
+    plan: "Actions on self-hosted runners"
+    used_for: "Not used by default; the Verifier runs on GitHub-hosted runners"
+    status: partial
+    verified_on: "2026-12-22"
+    notes: "GitHub's billing page lists self-hosted runners as free. In December 2025 GitHub announced a $0.002 per minute platform charge for them and later postponed it"
+    unverified_fields:
+      - "limits, reset windows, behavior at each limit, payment method and any new platform charge, to re-check before any job runs on one"
+      - "commercial use, data use, data region and data processing agreement, as for github-free"
+    exit_path: "GitHub-hosted runners, which the design already uses"
+    sources:
+      - "https://docs.github.com/en/billing/concepts/product-billing/github-actions"
+      - "https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/"
+
+  - id: codeql
+    provider: "GitHub"
+    plan: "CodeQL CLI, through GitHub code scanning"
+    used_for: "Static analysis in the Verifier (spec §8), only where its license allows"
+    status: partial
+    verified_on: "2026-12-22"
+    restriction: "Without a paid GitHub Advanced Security license, the CLI may analyze only codebases released under an OSI-approved license. A public repository without such a license does not qualify (D-1)"
+    unverified_fields:
+      - "limits, reset windows and behavior at each limit"
+      - "commercial use beyond the license terms, payment method, how submitted data may be used, data region and data processing agreement"
+    exit_path: "Semgrep CE, which the Verifier already runs"
+    sources:
+      - "https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md"
+
+  # ------------------------------------------------------------ agent compute
+
+  - id: subscription-claude
+    provider: "Anthropic"
+    plan: "Existing Claude subscription, used through Claude Code"
+    used_for: "Agent compute (CMP-001)"
+    status: unverified
+    cost: "Sunk cost; no marginal cash (FREE-001)"
+    billing_paths: "An API key in the environment takes priority over the subscription sign-in and is billed at API rates, so admission rejects one (FREE-001). Headless runs draw on subscription limits; API credits included with some plans are used only with a Console API key"
+    terms_check: "Pending. No agent run until a dated check of the current terms covers CLI use from a VM, commercial output and data settings; unattended scheduled use also waits for the owner's record under D-2 (CMP-002)"
+    sources:
+      - "https://support.claude.com/en/articles/12304248-manage-api-key-environment-variables-in-claude-code"
+      - "https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan"
+
+  - id: subscription-openai
+    provider: "OpenAI"
+    plan: "Existing ChatGPT subscription, used through the Codex CLI"
+    used_for: "Agent compute (CMP-001)"
+    status: unverified
+    cost: "Sunk cost; no marginal cash (FREE-001)"
+    billing_paths: "Plus and Pro plans can buy extra Codex credits, with optional automatic reload. Both stay off (FREE-001), and the zero-invoice audit checks for them (FREE-008)"
+    terms_check: "Pending, as above"
+    sources:
+      - "https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business"
+
+  - id: subscription-google
+    provider: "Google"
+    plan: "Existing Google AI subscription, used through Antigravity and its CLI"
+    used_for: "Agent compute (CMP-001)"
+    status: unverified
+    cost: "Sunk cost; no marginal cash (FREE-001)"
+    notes: "Since 2026-06-18 the Gemini CLI and Code Assist IDE extensions no longer serve individual, AI Pro or AI Ultra accounts; Google directs them to Antigravity. Antigravity can also run other vendors' models, so CMP-004 goes by the reported model"
+    terms_check: "Pending, as above"
+    sources:
+      - "https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals"
+
+  - id: gemini-api-free
+    provider: "Google"
+    plan: "Gemini API free tier"
+    used_for: "Optional extra compute for factory work on public, non-sensitive inputs only (CMP-001)"
+    status: partial
+    verified_on: "2026-12-22"
+    data_use: "Free-tier prompts and responses may be used to improve Google products, including human review, for users outside the EEA, Switzerland and the UK"
+    restriction: "Never send non-public code, venture user data, secrets or idea briefs; public inputs only, and only after owner approval under AUT-012. Never serve a venture's users with it: the terms (effective 2026-03-23) reserve users in the EEA, Switzerland and the UK for paid services"
+    unverified_fields:
+      - "limits, reset windows and behavior at each limit"
+      - "no payment method required"
+      - "commercial use of the output, data region options and data processing agreement"
+    exit_path: "Local open-weight models, or no extra compute"
+    sources:
+      - "https://ai.google.dev/gemini-api/terms"
+      - "https://ai.google.dev/gemini-api/docs/logs-policy"
+
+  - id: ollama-local
+    provider: "Ollama (open source) with open-weight models"
+    plan: "Local inference on the agent host"
+    used_for: "Roles promoted after EVAL-003 qualification (CMP-003)"
+    status: unverified
+    check: "Each model's weights license allows commercial use; record it per model before first use"
+
+  # ---------------------------------------------------- optional services
+
+  - id: cloudflare-r2
+    provider: "Cloudflare"
+    plan: "R2 free allowance"
+    status: excluded
+    verified_on: "2026-12-22"
+    reason: "Enabling R2 needs a subscription checkout, and use beyond the free allowance (10 GB-month of storage, 1M Class A and 10M Class B operations) is billed (FREE-002)"
+    sources:
+      - "https://developers.cloudflare.com/r2/get-started/"
+      - "https://developers.cloudflare.com/r2/pricing/"
+
+  - id: cloudflare-turnstile
+    provider: "Cloudflare"
+    plan: "Turnstile (free)"
+    used_for: "Bot protection on venture forms (PAV-001)"
+    status: partial
+    verified_on: "2026-12-22"
+    limits:
+      widgets: "20 per account, with up to 10 hostnames each"
+      challenges: "Unlimited"
+    unverified_fields:
+      - "commercial use allowed on the free plan"
+      - "no payment method required"
+      - "behavior at the widget limit"
+      - "privacy disclosures it needs, how submitted data may be used, data region and data processing agreement"
+    exit_path: "Another challenge provider, or a server-side rate limit"
+    sources:
+      - "https://developers.cloudflare.com/turnstile/plans/"
+
+  - id: resend-free
+    provider: "Resend"
+    plan: "Free"
+    used_for: "Transactional email, only with a portfolio domain (D-4, PAV-009)"
+    status: unverified
+    check: "Daily and monthly send limits, domain requirement, payment method, data region and data processing agreement"
+
+  - id: payment-provider
+    provider: "To be chosen under D-6"
+    plan: "Pay-as-you-go processing; merchant of record preferred for cross-border sales (LEG-010)"
+    used_for: "Real payments in m-size ventures, only as a paid exception under TRG-004 (FREE-012); D-6 recommends none for MPH-1 and MPH-2"
+    status: unverified
+    check: "No fixed monthly fee; whether a card is needed to open; fees kept on refunds; dispute fees; reserve and payout rules; supported seller and buyer countries"
+
+  - id: portfolio-domain
+    provider: "Any registrar"
+    plan: "One shared domain for all ventures"
+    status: excluded
+    verified_on: "2026-12-22"
+    reason: "Costs about $10-15 a year (one registrar's list price: $11.81 for .com, and $12.87 for .dev and $14.93 for .app at renewal), so it breaks the zero-cash invariant unless the owner approves it as a paid exception (D-4, FREE-012)"
+    sources:
+      - "https://api.porkbun.com/api/json/v3/pricing/get"
