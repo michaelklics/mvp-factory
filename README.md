@@ -4,7 +4,7 @@ Give it a business idea. It shapes the idea into the smallest product that tests
 
 The quality bar comes from the Software Factory: each requirement can be tested, someone other than the author checks each change, and each release can be rolled back. The MVP factory keeps that bar and rebuilds the machinery underneath it for cost and speed. In one line: **same rigor bar, different machinery.**
 
-**Status:** draft specification, 21 December 2026. There is no code yet. Implementation starts in phase MPH-0, after the owner records decisions D-1 to D-8 ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
+**Status:** draft specification, revision 2, 22 December 2026, revised after an adversarial review by Codex and Antigravity ([review round 1](docs/reviews/2026-12-22-review-round-1.md)). There is no code yet. Implementation starts in phase MPH-0, once the owner records the decisions that block it as ADRs: D-1 (decided: public), D-5 and D-9 ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
 
 ## How it fits with the other repositories
 
@@ -15,12 +15,12 @@ flowchart LR
     MF -->|"rejections and learning records"| OE
     V -->|"graduates"| SF["software-factory<br/>long-term products"]
     HQ["studio-hq<br/>portfolio strategy"] -.->|"red lines, read-only"| MF
-    MF -->|"outcomes"| HQ
+    MF -->|"outcomes, as pull requests"| HQ
 ```
 
-- **opportunity-engine** supplies ideas as `factory_handoff` records (`schemas/factory_handoff.schema.json`). The owner can also submit an idea in the same format.
+- **opportunity-engine** supplies ideas as `factory_handoff` records (`schemas/factory_handoff.schema.json`). The owner can also submit an idea through an intake decision card.
 - **software-factory** is where the rigor bar comes from, and where validated ventures go next. Its v4 spec is inherited rule by rule, not copied.
-- **studio-hq** holds portfolio strategy. The MVP factory reads its red lines and writes outcomes back.
+- **studio-hq** holds portfolio strategy. The MVP factory reads its red lines and proposes outcomes back as pull requests.
 - **venture-&lt;slug&gt;** repositories, one per idea, are created from the MVP template and kept through graduation.
 
 ## Read in this order
@@ -28,10 +28,11 @@ flowchart LR
 1. [The spec](docs/spec/mvp-factory-spec-v1.md): §0 (how it relates to the Software Factory), §1.1 (venture lifecycle), then §21 (the decisions it needs from you).
 2. [The Software Factory v4 index](docs/spec/software-factory-v4-index.md): what happens to each of v4's 143 rules (108 apply as written, 29 are met a cheaper way, 4 are replaced, 2 are conditional, none dropped), and how the fourteen engineering principles are covered.
 3. [The free-tier ledger](governance/free-tier-ledger.yaml): the dated, sourced facts about every free service the design relies on, and which are still unverified.
+4. [Review round 1](docs/reviews/2026-12-22-review-round-1.md): what two outside AI reviewers found in the first draft, and what changed because of it.
 
 ## What the owner does
 
-The owner feeds ideas and answers decision cards (GitHub issues), batched into one daily digest. Each venture needs three decisions: approve the scope and kill thresholds, approve the first public launch, and decide kill, iterate or graduate. Anything that could cost money, speak in the owner's name, take payments or delete user data also waits for the owner. The target is at most 60 active minutes of owner time per venture.
+The owner feeds ideas, answers decision cards (issues in a private inbox) and approves pull requests until a type of change earns automatic merge on its own record. Cards and pull requests arrive in one daily digest. Each venture needs three decisions: approve the scope and kill thresholds, approve the first public launch, and decide kill, iterate or graduate. Anything that could cost money, speak in the owner's name, take payments or delete user data also waits for the owner. The goal is at most 60 active minutes of owner time per venture, approvals included.
 
 ## Repository layout today
 
@@ -42,6 +43,8 @@ mvp-factory/
 ├── docs/spec/
 │   ├── mvp-factory-spec-v1.md        the specification (draft)
 │   └── software-factory-v4-index.md  v4 rule-by-rule disposition
+├── docs/reviews/
+│   └── 2026-12-22-review-round-1.md  review findings and how each was handled
 └── governance/
     └── free-tier-ledger.yaml         dated free-tier facts
 ```
