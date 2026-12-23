@@ -2,9 +2,9 @@
 
 Give it a business idea. It shapes the idea into the smallest product that tests the riskiest assumption, builds and verifies that product, launches it, keeps it running, measures it for a fixed window, and then recommends whether to kill it, iterate on it or graduate it. It does all of this for **zero marginal cash**: free tiers, open-source tools, the owner's own Mac and subscriptions the owner already pays for.
 
-The quality bar comes from the Software Factory: each requirement can be tested, someone other than the author checks each change, and each release can be rolled back. The MVP factory keeps that bar and rebuilds the machinery underneath it for cost and speed. In one line: **same rigor bar, different machinery.**
+The quality bar comes from the Software Factory: each requirement can be tested, someone other than the author checks each change, and each release can be rolled back. The MVP factory keeps that bar and rebuilds the machinery underneath it for cost and speed. In one line: **same rigor bar, different machinery**, apart from two security gaps that the spec states openly and asks the owner to accept or close (D-10).
 
-**Status:** draft specification, revision 2, 22 December 2026, revised after an adversarial review by Codex and Antigravity ([review round 1](docs/reviews/2026-12-22-review-round-1.md)). There is no code yet. Implementation starts in phase MPH-0, once the owner records the decisions that block it as ADRs: D-1 (decided: public), D-5 and D-9 ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
+**Status:** draft specification, revision 3, 22 December 2026, revised after an adversarial review by Codex and Antigravity and their later checks ([review round 1](docs/reviews/2026-12-22-review-round-1.md)). There is no code yet. Implementation starts in phase MPH-0, once the owner records the decisions that block it as ADRs: D-1 (decided: public), D-5 and D-9 ([spec §21](docs/spec/mvp-factory-spec-v1.md#21-decisions-this-draft-needs-from-the-owner)).
 
 ## How it fits with the other repositories
 
@@ -26,9 +26,9 @@ flowchart LR
 ## Read in this order
 
 1. [The spec](docs/spec/mvp-factory-spec-v1.md): §0 (how it relates to the Software Factory), §1.1 (venture lifecycle), then §21 (the decisions it needs from you).
-2. [The Software Factory v4 index](docs/spec/software-factory-v4-index.md): what happens to each of v4's 143 rules (108 apply as written, 29 are met a cheaper way, 4 are replaced, 2 are conditional, none dropped), and how the fourteen engineering principles are covered.
+2. [The Software Factory v4 index](docs/spec/software-factory-v4-index.md): what happens to each of v4's 143 rules (105 apply as written, 32 are met a cheaper way, 4 are replaced, 2 are conditional, none dropped), and how the fourteen engineering principles are covered.
 3. [The free-tier ledger](governance/free-tier-ledger.yaml): the dated, sourced facts about every free service the design relies on, and which are still unverified.
-4. [Review round 1](docs/reviews/2026-12-22-review-round-1.md): what two outside AI reviewers found in the first draft, and what changed because of it.
+4. [Review round 1](docs/reviews/2026-12-22-review-round-1.md): what two outside AI reviewers found, what changed because of it, and what is still open.
 
 ## What the owner does
 
