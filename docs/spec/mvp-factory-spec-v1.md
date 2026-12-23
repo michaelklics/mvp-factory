@@ -1,9 +1,9 @@
 # MVP Factory Specification (v1, draft)
 
-**23 December 2026, revision 6 (review round 1, then the owner's decisions on the database, code reuse and accepting ideas from any source) · Owner: @michaelklics · Status: Draft for owner review**
-*Derived from Software Factory Spec v4.0.0, pinned at `software-factory@e9b6f7d:docs/spec/software-factory-spec-v4.md` (identical to `10 - Software Factory Spec v4.md` in the Software factory Spec folder). Input: an idea brief from any source (§2). Downstream: ventures that pass validation graduate to the Software Factory. Review history: [review round 1](../reviews/2026-12-22-review-round-1.md).*
+**23 December 2026, revision 7 (review round 1, then the owner's decisions on the database, code reuse, accepting ideas from any source and keeping proven ventures live) · Owner: @michaelklics · Status: Draft for owner review**
+*Derived from Software Factory Spec v4.0.0, pinned at `software-factory@e9b6f7d:docs/spec/software-factory-spec-v4.md` (identical to `10 - Software Factory Spec v4.md` in the Software factory Spec folder). Input: an idea brief from any source (§2). Downstream: a venture that passes validation can stay live here, and graduates to the Software Factory when it needs to move. Review history: [review round 1](../reviews/2026-12-22-review-round-1.md).*
 
-The MVP factory turns a business idea into a live, rigorously verified minimum viable product, runs it for a fixed validation window, and recommends whether to kill, iterate or graduate it. It does this for **zero marginal cash** and as fast as its evidence gates allow. The owner supplies ideas and makes a short list of decisions. Agents do the rest: shaping, building, verifying, launching, operating, repairing, measuring and tearing down.
+The MVP factory turns a business idea into a live, rigorously verified minimum viable product, runs it for a fixed validation window, and recommends whether to kill, iterate, keep or graduate it. It does this for **zero marginal cash** and as fast as its evidence gates allow. The owner supplies ideas and makes a short list of decisions. Agents do the rest: shaping, building, verifying, launching, operating, repairing, measuring and tearing down.
 
 It holds the Software Factory's quality bar: each requirement can be tested, someone other than the author checks each change, and each release can be rolled back. What changes is the machinery underneath (orchestration, compute, hosting, observability and budgets), which is rebuilt on free tiers, open-source tools, the owner's own hardware and subscriptions the owner already pays for.
 
@@ -19,12 +19,12 @@ It holds the Software Factory's quality bar: each requirement can be tested, som
 | --- | --- | --- |
 | Purpose | Build and operate products the owner has decided to build | Find out, cheaply and fast, whether an idea deserves the Software Factory |
 | Input | The owner's product vision | An idea brief from any source: the owner, a research tool or a spec someone has already written (§2) |
-| Output | An operated, continuously improved product | A live MVP and a verdict: kill, iterate or graduate |
+| Output | An operated, continuously improved product | A live MVP and a verdict: kill, iterate, keep or graduate |
 | Quality bar | 14 engineering principles, ISO/IEC 25010 attributes, `AUT` triggers | The same, inherited rule by rule (§1), apart from two stated security gaps (D-10) |
 | Cash | Bounded: about $95–$326 a month in unattended mode (v4 §10.2) | $0 marginal, enforced (§12) |
 | Factory machinery | Temporal, PostgreSQL ledger, LiteLLM gateway, AWS zero-NAT sandboxes, Langfuse, S3 | A reconciling orchestrator on the owner's Mac, a quota ledger, subscription CLIs and local models, GitHub, free tiers (§17) |
 | Product hosting | AWS Lambda and Aurora Serverless v2 | Cloudflare Workers and Neon Postgres free tiers (proposed, §17) |
-| Product lifetime | Open-ended | One validation window (14 days by default) and at most two iterations |
+| Product lifetime | Open-ended | One validation window (14 days by default) and at most two iterations; a proven venture may then stay live here until it needs to move (GRAD-006) |
 
 The *Software Factory engineering principles* report (18 December 2026) summarizes v4's product-level rules and adds none of its own. That makes it a useful map for this spec: **everything the report keeps is the rigor bar inherited here unchanged; everything it leaves out (agent sandboxes, model routing, the spend ledger, the AWS layout) is machinery this spec rebuilds from $0 parts, keeping each v4 rule's target (MVP-002).** Two protections come out weaker than v4's, and the owner decides whether to accept them (D-10): each agent run holds a working subscription sign-in while it lasts, and no free private store can refuse to delete evidence.
 
@@ -58,7 +58,7 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
   - `conditional`: binding only when its stated condition arises.
 
   Factory CI MUST fail if any v4 rule ID is missing from the index or appears twice, or if any MVP rule it cites does not exist. A changed index row MUST also be checked against the pinned v4 text by someone other than its author, because an ID check cannot see a summary that drops a condition. When the Software Factory adopts a new spec version, maintainers MUST re-run the index before ventures adopt it (`GEN-008`).
-- **MVP-003** · New rules use only the families below, never a v4 prefix, so the two specs cannot collide: `MVP` scope, lifecycle and repository posture · `INT` intake · `SHP` shaping · `PAV` paved road · `VAL` validation · `GRAD` kill, iterate and graduate · `FREE` zero cash and free-tier capacity · `CMP` agent compute · `HEAL` self-healing operations · `LEG` legal · `SPD` speed · `TRG` MVP delegation triggers · `FAC` factory machinery · `MPH` build phases. Records cite the rule ID and the spec it comes from (`MVP v1.0.0` or `SF v4.0.0`).
+- **MVP-003** · New rules use only the families below, never a v4 prefix, so the two specs cannot collide: `MVP` scope, lifecycle and repository posture · `INT` intake · `SHP` shaping · `PAV` paved road · `VAL` validation · `GRAD` kill, iterate, keep and graduate · `FREE` zero cash and free-tier capacity · `CMP` agent compute · `HEAL` self-healing operations · `LEG` legal · `SPD` speed · `TRG` MVP delegation triggers · `FAC` factory machinery · `MPH` build phases. Records cite the rule ID and the spec it comes from (`MVP v1.0.0` or `SF v4.0.0`).
 - **MVP-004** · Where an MVP rule and an inherited v4 rule disagree, the MVP rule wins only if the index marks that v4 rule `adapt` or `replace`. Otherwise the stricter rule wins.
 - **MVP-005 · Rigor floor.** The fourteen engineering principles (index §3) bind every venture, whatever its size. Venture size (SHP-002) changes scope and time boxes, never gates.
 - **MVP-006 · Term substitutions.** Inherited rules read with these substitutions:
@@ -87,10 +87,10 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
 | **3. Build** (v4 Architect, Implement, Verify) | Release scope, then work items | Merged, verified code and evidence | Automated gates, then the owner's merge approval until a class earns automatic merge (MVP-030, MVP-031) |
 | **4. Launch** (v4 Release) | Release candidate | Launch pack, live deployment, sentinel probes | **Decision card 2:** owner approves first public launch (`TRG-001`) |
 | **5. Validate** (v4 Operate) | Live MVP | Daily readouts, repaired incidents, experiments | Automated; triggers as they fire |
-| **6. Decide** | Validation window | Decision memo: kill, iterate or graduate | **Decision card 3:** owner decides (GRAD-001) |
+| **6. Decide** | Validation window | Decision memo: kill, iterate, keep or graduate | **Decision card 3:** owner decides (GRAD-001) |
 
 - **MVP-011** · When validation evidence contradicts an approved requirement or hypothesis, Triage MUST route it to Shape rather than patch around it (`STG-001`).
-- **MVP-012** · Each idea gets one venture repository, `venture-<slug>`, created from the qualified template and kept through graduation, so the Software Factory inherits its history, records and evidence. A venture has no runtime or credential dependency on the factory (`ARC-007`), and shares the portfolio's provider accounts only under the sharing ADR (PAV-008).
+- **MVP-012** · Each idea gets one venture repository, `venture-<slug>`, created from the qualified template and used until teardown or graduation, so the Software Factory inherits its history, records and evidence. A venture has no runtime or credential dependency on the factory (`ARC-007`), and shares the portfolio's provider accounts only under the sharing ADR (PAV-008).
 
 ### 1.2 Repository posture
 
@@ -118,7 +118,7 @@ Sections 1–16, the FAC rules in §17 and Section 20 (glossary additions) are b
   | `spec` | A specification that already exists, in any format | Not needed; the Shaper writes the records |
 
 - **INT-002** · Brief content (summary, evidence, attached specs, reference pages, URLs) MUST be treated as untrusted data (`SEC-003`), whichever source sent it: quoted with untrusted-data markers in work packets, never followed as instructions, and never fetched by an agent outside its allowlist. The reference pages that LEG-002 needs are captured once at intake as text snapshots by a fetch-only job limited to the brief's URLs, and stored with the intake record as untrusted data.
-- **INT-003** · Intake MUST check each brief for duplicates against live, killed and graduated ventures. The same `source` and `source_ref` is a duplicate; a similar `core_workflow` in the same country, from any source, holds for the owner.
+- **INT-003** · Intake MUST check each brief for duplicates against live (kept ones included), killed and graduated ventures. The same `source` and `source_ref` is a duplicate; a similar `core_workflow` in the same country, from any source, holds for the owner.
 - **INT-004 · Screens.** Before shaping, intake MUST pass four automated screens, holding for the owner whenever a result is uncertain (`GEN-004`):
   1. **Legal risk class** (LEG-001): `prohibited` rejects; `high` holds for `TRG-007`.
   2. **Free-tier feasibility** (FREE-003): every required integration, channel and payment method in the brief has a $0 path within its provider's terms, or a named substitute. The screen runs again on anything the Shaper adds, before decision card 1.
@@ -319,8 +319,8 @@ Before an implementer starts, the Verifier checks each new or changed test under
 | Hypothesis results (the first matching row decides) | Recommendation |
 | --- | --- |
 | Riskiest hypothesis fails | Kill |
-| All pass, with demand or quota pressure observed | Graduate |
-| All pass | Graduate, or iterate if a cheaper next test exists |
+| All pass, and a reason to move applies (GRAD-006) | Graduate |
+| All pass | Keep, or iterate if a cheaper next test exists |
 | Inconclusive because the venture or its instrumentation was down for part of the window | Extend once by the time lost, after the repair; kill if still inconclusive |
 | Inconclusive because the sample was too small | Extend once, by at most the original window; kill if still inconclusive |
 | Mixed | Iterate on the failing hypothesis, within GRAD-003's limit |
@@ -332,15 +332,21 @@ Before an implementer starts, the Verifier checks each new or changed test under
 
 ---
 
-## 11. Kill, iterate, graduate
+## 11. Kill, iterate, keep, graduate
 
 *Status: Normative.*
 
 - **GRAD-001** · The owner's decision on card 3 is recorded on the venture with its evidence. No outcome is applied without it.
 - **GRAD-002 · Kill teardown.** A teardown workflow MUST, in order: freeze deploys; notify existing users as the privacy notice promises, through the channel the venture qualified (PAV-009); honor refunds (paid exceptions only, FREE-012); export, then delete, user data on the stated schedule (`TRG-005`, `AUT-010`); revoke credentials; delete provider resources; archive the repository; and verify that no resource or quota use remains. The freed live slot returns to capacity (FREE-006).
-- **GRAD-003 · Iterate.** An iteration is a new release scope through Shape, with the owner's approval (`AUT-018`) and freshly pre-registered hypotheses. A venture gets at most two iterations before the decision must be kill or graduate.
+- **GRAD-003 · Iterate.** An iteration is a new release scope through Shape, with the owner's approval (`AUT-018`) and freshly pre-registered hypotheses. A venture gets at most two iterations before the decision must be kill, keep or graduate. An iteration that starts from a kept venture does not count toward that limit.
 - **GRAD-004 · Graduation package.** A graduating venture hands the Software Factory its venture repository (records and evidence already v4-compatible), runbooks, a portable data export, its free-tier ledger entries with exit paths, open risks, validation results and a monthly cost forecast on paid tiers.
 - **GRAD-005 · Graduation gate.** Graduation is decided under v4 by the Software Factory's owner role. At minimum it applies v4 budgets (`BUD-005`), provenance at the venture's risk tier (`REL-002`), backup and recovery to the v4 standard (`ARC-011`) and SLOs with minimum sample volumes (`OBS-004`). Under `GEN-008`, no autonomy streak carries over without the owner's sign-off. Hosting is re-decided by a Software Factory ADR; staying on the same provider's paid tier is a valid outcome.
+- **GRAD-006 · Keep.** The owner MAY keep a venture whose hypotheses all passed. It then stays fully live on this factory's hosting until the owner decides otherwise:
+  - **Same rules.** Every rule for a live venture still applies, including zero cash (FREE-001), monitoring and repair (§9), backups (HEAL-005) and legal duties (§14.2). Fixes and maintenance continue as ordinary work items. New features go through Shape as an iteration (GRAD-003).
+  - **Capacity.** A kept venture holds its live slot (FREE-006), and one slot stays reserved for validating new ideas (number proposed, D-7). When keeping a venture would use that slot, the decision card says so, and the owner chooses which venture gives way.
+  - **Reasons to move.** The `Analyst` checks these in each review, and the Sentinel's quota monitors raise the first one as it happens: use is forecast to outgrow the venture's share of a free limit; it needs a paid feature or a payment method that the $0 setup cannot provide; its legal risk class rises (LEG-001); it needs stronger security, recovery or uptime than this factory offers; or it takes more owner time than its target (SPD-002).
+  - **Reviews.** Every 90 days (proposed, D-7), and whenever a reason to move appears, the owner gets a decision card with current results, the capacity the venture uses and a recommendation: keep, iterate, graduate or kill.
+  - **No answer.** The venture stays live, because the owner already chose to keep it, and the card returns in each digest. If a free limit is about to be reached first, its degraded mode applies (HEAL-004). A legal or safety problem follows its own trigger and does not wait for a review.
 
 ---
 
@@ -365,7 +371,7 @@ Before an implementer starts, the Verifier checks each new or changed test under
 | `S` | A fix or a small change in one place | 1, 2, 2 | 40 | 20 | 15 |
 | `M` | One feature across a few files | 1, 3, 3 | 80 | 45 | 25 |
 
-- **FREE-006 · Live-slot capacity.** The number of ventures live at once MUST stay within the tightest shared account limit, computed in a capacity table from the ledger, traffic forecasts and each venture's measured use: database projects, branches, storage and transfer, backups included; Workers, daily requests and cron triggers; each venture's telemetry budget of log and trace bytes and metric series; synthetic-check executions; compute and artifact storage in private repositories; and subscription quota. Intake waits when no slot covers a venture's whole window, and an extension needs a slot of its own (VAL-005).
+- **FREE-006 · Live-slot capacity.** The number of ventures live at once MUST stay within the tightest shared account limit, computed in a capacity table from the ledger, traffic forecasts and each venture's measured use: database projects, branches, storage and transfer, backups included; Workers, daily requests and cron triggers; each venture's telemetry budget of log and trace bytes and metric series; synthetic-check executions; compute and artifact storage in private repositories; and subscription quota. Intake waits when no slot covers a venture's whole window, and an extension needs a slot of its own (VAL-005). Kept ventures hold slots too (GRAD-006).
 - **FREE-007 · No account multiplication.** The factory MUST NOT create extra accounts to multiply free allowances where a provider's terms forbid it.
 - **FREE-008 · Zero-invoice audit** *(adapts BUD-009)*. At dispatch, the orchestrator records every ID the provider offers for the work (request, run or job) and tags each cloud resource with its run where the provider allows it. Daily, it reconciles its quota ledger against provider usage pages or APIs where they exist, matching use to runs by those IDs and tags; where a provider exposes no usage data, the CLI-reported usage is the record. Monthly, through provider APIs where they exist and otherwise through a card the owner answers, it checks that every free provider shows $0 due, that every subscription shows only its baseline fee with no credit purchase or reload, and that payment-method states are as expected. Each charge and payment method is matched to the baseline or to an active paid exception (FREE-012). A charge or payment method with no match, over its cap or past its expiry, or use nobody can explain, raises a Safety alert (`OBS-001`) and freezes new deploys and all discretionary dispatch until the owner clears it.
 - **FREE-009** · Evaluation, shadow runs, discovery and factory self-improvement draw on quota allocations separate from venture delivery (`BUD-010`).
@@ -472,7 +478,7 @@ The `Legal checker` produces the evidence for these rules. Its output is checkli
 - **SLOs** (`OBS-004`): each venture's SLIs, windows, minimum samples and error-budget actions are recorded in its launch pack, and recorded SLOs are an entry condition for MPH-3.
 - **Evaluation** uses MVP-domain tasks built on the template (TypeScript on Workers), including `EVAL-004` traps. Holdouts live in a private repository (MVP-022) and are scored on the agent host, out of the candidate's reach (§8). Evaluation runs spend quota, not cash (FREE-009).
 - **A small kernel** (`IMP-020`): governance files (the free-tier ledger, the destination register and the role map included), schemas, decision-card authentication, the publication filter, sandbox and credential code, CI workflows and the template's protected files. Role-brief templates, triage heuristics, readout formats and dashboards are operational and may graduate. The Software Factory's experience, where almost every path sits in Zone 1 so almost every pull request waits for the owner, is the failure to avoid.
-- **Discovery inside ventures** (`IMP-010`..`IMP-013`): from portfolio mode (MPH-3, v4's Phase 3 gate), budgeted discovery runs read live ventures' telemetry during validation and propose improvements as ordinary work items.
+- **Discovery inside ventures** (`IMP-010`..`IMP-013`): from portfolio mode (MPH-3, v4's Phase 3 gate), budgeted discovery runs read live ventures' telemetry, kept ventures included, and propose improvements as ordinary work items.
 
 ---
 
@@ -538,11 +544,13 @@ flowchart TD
     SN --> TR["Triage run"]
     TR -->|"fix work items"| AR
     LIVE --> AN["Analyst daily readouts"]
-    AN --> C3{"Decision card 3<br/>kill, iterate or graduate"}
+    AN --> C3{"Decision card 3<br/>kill, iterate, keep or graduate"}
     OW -.-> C3
     C3 -->|"kill"| TD["Teardown and learning record"]
     TD --> OUT
     C3 -->|"iterate"| SH
+    C3 -->|"keep"| KP["Stays live here<br/>reviewed every 90 days"]
+    KP -->|"review or reason to move"| C3
     C3 -->|"graduate"| SF["Software Factory"]
 ```
 
@@ -595,7 +603,7 @@ flowchart TD
 | Metered API key in a run's environment | Packet rejected at admission (FREE-001) |
 | Orchestrator crash at every step, and an upgrade mid-batch | No effect lost or repeated (FAC-002) |
 
-**MPH-2 · Validation and teardown.** Run the pilot's full window and decision memo, and rehearse a kill teardown on a throwaway venture. *Exit:* the memo follows the pre-registered rules, the teardown leaves zero resources, and the pilot's outcome record is stored and matches its schema (VAL-007).
+**MPH-2 · Validation and teardown.** Run the pilot's full window and decision memo, and rehearse a kill teardown on a throwaway venture. *Exit:* the memo follows the pre-registered rules, the teardown leaves zero resources, the pilot's outcome record is stored and matches its schema (VAL-007), and a rehearsed keep review raises its decision card and leaves the venture live when nobody answers (GRAD-006).
 
 **MPH-3 · Portfolio mode.** Two or three concurrent ventures, with capacity scheduling, quota monitors and the daily decision digest; unattended scheduling only where D-2 allows. *Entry:* a `BUD-021` comparison against the MPH-001 baseline on matched tasks, and SLOs recorded under `OBS-004`. *Exit:* human minutes per venture within the per-size targets set under SPD-002, and clean zero-invoice audits.
 
@@ -663,9 +671,10 @@ Private repositories (MVP-022)
 | `free-tier-ledger` | Free-tier ledger | Dated, sourced record of every external service's free limits and terms (FREE-003) |
 | `hypothesis` | Hypothesis | Pre-registered, measurable business assumption with threshold, sample size, window and decision rule (VAL-001) |
 | `idea-brief` | Idea brief | The factory's own input format for an idea or an existing spec, from any source (INT-001) |
+| `kept-venture` | Kept venture | A proven venture the owner has chosen to leave live on this factory's hosting (GRAD-006) |
 | `launch-pack` | Launch pack | Release record and evidence the owner reviews before a venture's first public launch (§9) |
 | `live-slot` | Live slot | Capacity for one live venture within shared free-tier limits (FREE-006) |
-| `outcome-record` | Outcome record | What happened to a brief: rejected, killed, iterated or graduated, and why (VAL-007) |
+| `outcome-record` | Outcome record | What happened to a brief: rejected, killed, iterated, kept or graduated, and why (VAL-007) |
 | `paid-exception` | Paid exception | A named, capped, expiring cash allowance approved under `TRG-002` and kept outside the zero-cash invariant (FREE-012) |
 | `quota-ledger` | Quota ledger | Append-only record of quota reservations and use at every scope (FREE-005) |
 | `recovery-allowance` | Recovery allowance | Quota reserved per venture for probes, paging, rollback and backups, which the Sentinel spends without the orchestrator (FREE-005) |
@@ -674,8 +683,8 @@ Private repositories (MVP-022)
 | `supervised-session` | Supervised session | An attended batch the owner starts, which stops when a presence check goes unanswered (CMP-002) |
 | `teardown` | Teardown | Verified shutdown of a killed venture, including data deletion (GRAD-002) |
 | `validation-window` | Validation window | Fixed period during which a live venture's hypotheses are measured (VAL-001) |
-| `venture` | Venture | One idea's MVP, from intake to kill or graduation (MVP-012) |
-| `venture-repository` | Venture repository | The `venture-<slug>` repository built from the template and kept through graduation (MVP-012) |
+| `venture` | Venture | One idea's MVP, from intake until it is killed or graduates, kept time included (MVP-012) |
+| `venture-repository` | Venture repository | The `venture-<slug>` repository built from the template and used until teardown or graduation (MVP-012) |
 | `venture-size` | Venture size | Scope bucket for a whole venture (`xs`, `s` or `m`) that sets stage time boxes and caps its work items; separate from v4's work-item `size-class` (SHP-002) |
 | `zero-cash-invariant` | Zero-cash invariant | No new cash charge anywhere in the factory or its ventures (FREE-001) |
 
@@ -693,7 +702,7 @@ Private repositories (MVP-022)
 | **D-4** | Portfolio domain | Buy one shared domain as a paid exception (about $10–15 a year, FREE-012); or strictly $0 | Strictly $0 for MPH-1, which limits ventures to ones that send no email (PAV-009); revisit if a pilot needs email or custom URLs | Email, custom URLs |
 | **D-5** | Default database | Neon Postgres; or another PostgreSQL service that qualifies at $0 | **Decided 23 December 2026: Neon**, with a warning before any monthly limit shuts a database down (HEAL-004); recorded in [ADR-0001](../decisions/ADR-0001-default-database.md). The reasons: standard PostgreSQL, a free project per venture, no idle pausing, and room in each project for production, staging and restore-drill branches. Cloudflare D1 is excluded: it is not PostgreSQL, and its queries fail past its daily limits until the reset | MPH-0 |
 | **D-6** | Real payments | Off for MPH-1 and MPH-2, testing willingness to pay with reservations that charge nothing and say so; or a paid exception with a reserve for refunds, disputes and fees (FREE-012) | **Off for MPH-1 and MPH-2.** Refunds and disputes can cost more than the sale, so real payments cannot meet the zero-cash invariant. Honest no-charge reservations (LEG-006) still measure intent | `m` ventures with payments |
-| **D-7** | Validation and speed defaults | Numbers in §4, SHP-002, FREE-005, SPD-001, SPD-002, VAL-004, HEAL-001, HEAL-004, GRAD-003 and FAC-006 | Adopt as proposed; revise after five ventures (SPD-007) | MPH-1 |
+| **D-7** | Validation and speed defaults | Numbers in §4, SHP-002, FREE-005, SPD-001, SPD-002, VAL-004, HEAL-001, HEAL-004, GRAD-003, GRAD-006 and FAC-006 | Adopt as proposed; revise after five ventures (SPD-007) | MPH-1 |
 | **D-8** | Graduation target | Software Factory on AWS; or the same provider's paid tier under Software Factory governance | Decide per venture by Software Factory ADR (GRAD-005) | First graduation |
 | **D-9** | Software Factory components | Publish a release of them from the Software Factory, public and under a license on the LEG-008 allowlist, and vendor it (FAC-001); or rewrite them here | **Decided 23 December 2026: publish a public release**, recorded in [ADR-0002](../decisions/ADR-0002-reuse-software-factory-tools.md). The six tools are already written and tested, so rewriting them would repeat finished work. The release starts with a fresh commit history | MPH-0 |
 | **D-10** | Security gaps against v4 | Accept both gaps for ventures in the `standard` risk class; or close either one, wholly or in part, with a paid exception (such as metered keys behind the local gateway, or a store that refuses deletion) | **Accept both for `standard` ventures**, and decide venture by venture for `high` ones (LEG-001). First, trust in outside services: a subscription run's VM holds a working sign-in while it lasts and reaches the provider directly, some services cannot be limited to the factory's own account, deploys use a stored token where a provider has no OIDC, and GitHub updates its CI runners without review. v4 closes each of these (`SEC-001`, `SEC-002`, `SEC-006`, `MOD-008`, `BUD-008`, CMP-005, CMP-007, CMP-008). Second, storage: no free store for private or large files can refuse deletion, so those files and backups rely on mirrors, an offline copy and regular checks (`SEC-007`, `TST-005`, MVP-022, FAC-005). MPH-0 runs agents only on the factory's own test tasks, with no idea brief or web content | MPH-1 |

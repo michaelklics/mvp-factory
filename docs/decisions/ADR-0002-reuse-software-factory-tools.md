@@ -26,5 +26,5 @@ The six tools, the schemas they use and their tests are published as a public re
 
 - The finished tools and their tests are kept, but their commit history is not published.
 - Anyone can read and use the published code, and publishing cannot be undone.
-- The MVP Factory does not wait for the rest of the Software Factory. A venture that passes validation does: it cannot graduate until the Software Factory can take it.
+- The MVP Factory does not wait for the rest of the Software Factory. A venture that has to move does: it cannot graduate until the Software Factory can take it. Until then, a proven venture can stay live here (GRAD-006).
 - If a tool cannot meet these conditions, it is rewritten here and passes the original's tests before use.

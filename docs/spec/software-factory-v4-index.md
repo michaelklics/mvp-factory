@@ -254,7 +254,7 @@ Factory CI (MVP-002) fails if a v4 rule is missing here, appears twice, or cites
 | §15 Build sequence | §18 Build sequence | Five MVP phases with fault-injection trials |
 | §16 Repository layout | §19 Repository layout | Factory repository, one `venture-<slug>` repository per idea, and private repositories for the inbox, holdouts, backups and sensitive evidence |
 | §17 Glossary | §20 Glossary additions | Additions only |
-| — | §2 Intake, §11 Kill, iterate, graduate, §14.2 Legal, §15 Speed, §21 Decisions | New in the MVP factory |
+| — | §2 Intake, §11 Kill, iterate, keep, graduate, §14.2 Legal, §15 Speed, §21 Decisions | New in the MVP factory |
 
 ---
 
